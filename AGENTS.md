@@ -246,7 +246,7 @@ uvicorn app.main:app --reload # Test server starts
 ```
 
 ### Manual Testing Flow
-0. Make sure PostgreSQL is running (`sudo systemctl start postgresql` on Ubuntu/WSL) before starting the backend.
+0. Make sure PostgreSQL is running (`sudo systemctl start postgresql` or `sudo service postgresql start` on Ubuntu/WSL) before starting the backend.
 1. Start backend: `cd backend && source venv/bin/activate && python init_db.py && uvicorn app.main:app --reload`
 2. Start frontend (new terminal, repository root): `npm run dev`
 3. Check `curl http://localhost:8000/api/health`, then open http://localhost:3000

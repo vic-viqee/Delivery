@@ -45,6 +45,7 @@ cd Delivery
 # Ubuntu/Debian example
 sudo apt update && sudo apt install postgresql postgresql-contrib
 sudo systemctl start postgresql          # required on WSL / if the service isn't running yet
+# Alternative on systems without systemd: sudo service postgresql start
 sudo -u postgres createdb delivery
 sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
 ```
@@ -185,7 +186,7 @@ Delivery/                      # repository root = Next.js app
 | Backend fails to import `pydantic_settings` | Reinstall with `pip install -r requirements.txt`. |
 | `relation "products" does not exist` | Run `cd backend && python init_db.py`. |
 | Home page is empty | The API has no products; run `python init_db.py` or add products via a seller account. |
-| `could not connect to server` from the backend | Check PostgreSQL is running (`sudo systemctl status postgresql`; start it with `sudo systemctl start postgresql`) and that `DATABASE_URL` is correct. |
+| `could not connect to server` from the backend | Check PostgreSQL is running (`sudo systemctl status postgresql`) and start it with `sudo systemctl start postgresql` or `sudo service postgresql start`; also verify `DATABASE_URL`. |
 | Frontend shows network errors | Ensure the backend is running and `NEXT_PUBLIC_API_URL` points to it. |
 | Port already in use | Stop the other process or pass `--port 8001` to uvicorn / `-p 3001` to `next dev` and update the env var. |
 
