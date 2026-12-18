@@ -1,330 +1,200 @@
-# Delivery - Grocery Delivery Platform for Embu
+# Delivery — Grocery Delivery Platform for Embu
 
-> Fast and reliable grocery delivery service tailored for Embu, Kenya. Built with a focus on solving the addressing problem that plagues last-mile delivery in Kenya.
+> Fast, reliable grocery delivery for Embu, Kenya. Built around a hyper-local addressing system (landmarks, matatu/boda stages, Plus Codes and voice notes) so riders can find customers even where street addresses don't exist.
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.136-green?style=flat-square&logo=fastapi)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue?style=flat-square&logo=postgresql)
-![PWA](https://img.shields.io/badge/PWA-Ready-purple?style=flat-square)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?style=flat-square&logo=next.js)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.104-green?style=flat-square&logo=fastapi)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-14%2B-blue?style=flat-square&logo=postgresql)
+![PWA manifest](https://img.shields.io/badge/PWA-manifest-purple?style=flat-square)
 
-## Overview
+## What's here
 
-Delivery is a mobile-first grocery delivery platform designed specifically for Embu, Kenya. Unlike generic delivery apps, we've built our platform to handle Kenya's unique addressing challenges by combining GPS coordinates, landmark identification, and photo verification to ensure riders can always find customers.
+This repository is the whole app. The repository root **is** the Next.js frontend; the FastAPI backend lives in `backend/`. There is no `web/` subfolder inside the clone.
 
-## Why Delivery?
+| Layer | Technology |
+|-------|------------|
+| Frontend | Next.js 16 (App Router), React 19, TypeScript |
+| UI | shadcn/ui, Tailwind CSS v4, next-themes |
+| State | Zustand (persistent cart and auth state) |
+| Backend | FastAPI, SQLAlchemy, Pydantic |
+| Database | PostgreSQL |
+| Auth | JWT (phone + password) |
+| Hosting | Vercel (frontend) + any Python host (backend) |
 
-- **Built for Kenya**: Custom addressing system that works where street addresses don't exist
-- **The Embu Edge**:
-  - **Stage Anchors**: Navigation starts from local Matatu/Boda stages (Dallas, Kiritiri, etc.)
-  - **Voice Directions**: Record 15-second verbal instructions for riders
-  - **Plus Codes**: Precise mapping for unmapped estate houses
-  - **Offline Sync**: Save addresses in low-signal areas; auto-sync when back online
-- **Mobile-First**: PWA installable on any device, works offline for browsing
-- **Grocery-Focused**: Optimized for the grocery shopping experience (not restaurants)
-- **Affordable**: Built using free tiers of services - no paid APIs needed to start
-- **Scalable**: Modern tech stack that can grow with your business
+### Feature status (quick version)
 
-## Tech Stack
+- **Working:** phone login/registration, product browsing and search, cart, addresses (with Embu-specific fields), checkout/order placement, order history, rider/seller/admin dashboards, API health check.
+- **Not wired up yet:** live M-Pesa STK push, Mapbox maps, push notifications, service worker / offline browsing, product ratings. Product images come from Unsplash/Cloudinary URLs; the PWA manifest exists, but the referenced icon PNGs and service worker are not included yet.
 
-| Layer | Technology | Why |
-|-------|------------|-----|
-| **Frontend** | Next.js 16 + React 19 | SSR, PWA support, excellent developer experience |
-| **UI Components** | shadcn/ui + Tailwind CSS v4 | Beautiful, accessible components with dark/light mode |
-| **State Management** | Zustand | Simple, lightweight state management with persistence |
-| **Backend** | FastAPI (Python) | Fast, async, easy to extend |
-| **Database** | PostgreSQL | Reliable, relational database |
-| **ORM** | SQLAlchemy | Type-safe database operations |
-| **Authentication** | JWT + Phone OTP | Kenya-native authentication |
-| **Payments** | M-Pesa (Safaricom API) | Essential for Kenyan market |
-| **Maps** | Mapbox GL JS | Interactive maps with free tier |
-| **Hosting** | Vercel (frontend) + Railway (backend) | Free tiers for MVP |
+See `FEATURES.md` for the full checklist.
 
-## Architecture
+## Prerequisites
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    MOBILE PWA                               │
-│         (Installable, Offline-capable)                      │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                    HTTPS REST API
-                              │
-┌─────────────────────────────┴───────────────────────────────┐
-│                      FASTAPI BACKEND                        │
-│  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐           │
-│  │   Auth  │ │Products │ │ Orders  │ │Riders   │           │
-│  └─────────┘ └─────────┘ └─────────┘ └─────────┘           │
-└─────────────────────────────────────────────────────────────┘
-                              │
-┌─────────────────────────────┴───────────────────────────────┐
-│                    POSTGRESQL DATABASE                      │
-└─────────────────────────────────────────────────────────────┘
-```
+- **Node.js 20.9 or newer** (Next.js 16 dropped Node 18) and npm
+- **Python 3.11** (pinned in `backend/runtime.txt`; the pinned dependencies do not build on newer versions such as 3.14)
+- **PostgreSQL 14+**, running locally or reachable by connection string
 
-## Key Features
+## Getting started
 
-### Customer App
-- Phone-based authentication (no email required)
-- Custom address system with GPS, landmarks, and photos
-- Browse products by category
-- Search functionality
-- Persistent shopping cart
-- M-Pesa payment integration
-- Order tracking
-- Order history
-
-### Seller Dashboard (Future)
-- Product management
-- Order management
-- Earnings tracking
-
-### Rider App (Future)
-- Order acceptance/rejection
-- GPS navigation
-- Real-time location updates
-- Earnings tracking
-
-## Project Structure
-
-```
-Delivery/
-├── web/                          # Frontend (Next.js)
-│   ├── src/
-│   │   ├── app/                 # Next.js App Router
-│   │   │   ├── (main)/         # Main layout (with navigation)
-│   │   │   │   ├── page.tsx    # Home page
-│   │   │   │   ├── cart/       # Shopping cart
-│   │   │   │   ├── checkout/   # Checkout flow
-│   │   │   │   ├── orders/     # Order history
-│   │   │   │   ├── addresses/  # Address management
-│   │   │   │   ├── search/     # Product search
-│   │   │   │   └── account/    # User account
-│   │   │   ├── (auth)/        # Auth pages
-│   │   │   │   ├── login/      # Login page
-│   │   │   │   └── register/   # Registration page
-│   │   │   └── layout.tsx     # Root layout
-│   │   ├── components/         # React components
-│   │   │   ├── ui/            # shadcn/ui components
-│   │   │   ├── layout/        # Layout components
-│   │   │   ├── address/       # Address form & cards
-│   │   │   └── cart/          # Cart components
-│   │   ├── stores/            # Zustand stores
-│   │   │   ├── cart.ts        # Cart state
-│   │   │   └── auth.ts        # Auth & location state
-│   │   ├── lib/               # Utilities
-│   │   │   └── api.ts         # API client
-│   │   └── types/             # TypeScript types
-│   ├── public/                # Static assets
-│   │   ├── manifest.json     # PWA manifest
-│   │   └── icons/            # App icons
-│   └── backend/              # Backend (FastAPI)
-│       └── app/
-│           ├── main.py       # FastAPI app entry
-│           ├── api/          # API routes
-│           │   └── endpoints/  # Auth, products, orders, etc.
-│           ├── core/         # Config, DB, security
-│           ├── models/       # SQLAlchemy models
-│           └── schemas/      # Pydantic schemas
-���── docs/                     # Documentation
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- Python 3.10+
-- PostgreSQL 14+
-- npm or yarn
-
-### 1. Clone the Repository
+### 1. Clone and create the database
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/vic-viqee/Delivery.git
 cd Delivery
-```
 
-### 2. Set Up PostgreSQL
-
-```bash
-# Install PostgreSQL (if not installed)
-# On Ubuntu/Debian:
-sudo apt update
-sudo apt install postgresql postgresql-contrib
-
-# Create database
+# Ubuntu/Debian example
+sudo apt update && sudo apt install postgresql postgresql-contrib
 sudo -u postgres createdb delivery
-
-# Create user (optional, or use default postgres user)
-sudo -u postgres createuser -P delivery_user
-# Enter password when prompted
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
 ```
 
-### 3. Set Up Backend
+The default connection string is `postgresql://postgres:postgres@localhost:5432/delivery`. If you use a different user, password or database name, change `DATABASE_URL` in `backend/.env`.
+
+### 2. Backend (terminal 1)
 
 ```bash
-cd web/backend
-
-# Create virtual environment
-python3 -m venv venv
+cd backend
+python3.11 -m venv venv          # use Python 3.11
 source venv/bin/activate
+pip install -r requirements.txt
 
-# Install dependencies
-pip install fastapi uvicorn sqlalchemy pydantic python-dotenv python-jose passlib bcrypt psycopg2-binary pydantic-settings
-
-# Copy environment file
 cp .env.example .env
+# Optional: edit .env if your database credentials differ
 
-# Edit .env with your settings
-nano .env
-```
+# Create tables and insert a small demo catalogue
+python init_db.py
 
-Edit `.env` with your database connection string:
-
-```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/delivery
-SECRET_KEY=your-very-long-secret-key-here
-```
-
-### 4. Set Up Frontend
-
-```bash
-cd web
-
-# Install dependencies
-npm install
-
-# Copy environment file
-cp .env.example .env.local
-
-# Edit .env.local with your settings
-```
-
-### 5. Run the Backend
-
-```bash
-cd web/backend
-source venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The API will be available at http://localhost:8000
+The API is now at <http://localhost:8000>, with interactive docs at <http://localhost:8000/docs>.
 
-### 6. Run the Frontend
+> `init_db.py` is safe to re-run. It only creates missing tables and inserts the demo seller, categories and products once. Without it, the home page will be empty because the frontend reads products from the API.
+
+### 3. Frontend (terminal 2, from the repository root)
 
 ```bash
-cd web
+npm install
+cp .env.example .env.local   # optional: API URL defaults to http://localhost:8000
 npm run dev
 ```
 
-The app will be available at http://localhost:3000
+Open <http://localhost:3000>.
 
-## Testing
+## Testing (manual smoke checks)
 
-### API Health Check
+There is no automated test suite shipped in this repository. Use these checks after starting both servers.
+
+### API
 
 ```bash
 curl http://localhost:8000/api/health
-# Response: {"status":"healthy","service":"Delivery API"}
+# {"status":"healthy","service":"Delivery API"}
+
+curl "http://localhost:8000/api/products?limit=8"
+# A JSON array containing the demo products from init_db.py
 ```
+
+You can also try the endpoints interactively at <http://localhost:8000/docs>.
 
 ### Frontend
 
-1. Open http://localhost:3000
-2. You should see the home page with demo products
-3. Try adding items to cart
-4. Try the address form
+1. <http://localhost:3000> — home page shows categories and the demo products (loading skeletons appear briefly while the API responds).
+2. Try search and category browsing.
+3. Add a product to the cart and open the cart sheet.
+4. Register/login with a phone number and password.
+5. Visit `/addresses` and add an address with a landmark, nearest stage and Plus Code.
+6. Check that `/rider`, `/seller` and `/admin` routes render their dashboards.
 
-### Running Tests
+### Build checks
 
 ```bash
-# Frontend tests (when added)
-cd web
-npm test
-
-# Backend tests (when added)
-cd web/backend
-pytest
+npm run lint
+npm run build
 ```
 
-## Environment Variables
+Both must pass before submitting changes.
 
-### Backend (.env)
+## Environment variables
+
+### Backend — `backend/.env`
 
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `SECRET_KEY` | JWT signing key | Yes |
-| `M_PESA_CONSUMER_KEY` | Safaricom API key | No (for production) |
-| `M_PESA_CONSUMER_SECRET` | Safaricom API secret | No (for production) |
-| `M_PESA_SHORTCODE` | Business shortcode | No (for production) |
-| `MAPBOX_ACCESS_TOKEN` | Mapbox API token | No (for production) |
+| `SECRET_KEY` | JWT signing key (use a long random value) | Yes |
+| `M_PESA_CONSUMER_KEY`, `M_PESA_CONSUMER_SECRET`, `M_PESA_SHORTCODE`, `M_PESA_PASSKEY` | Safaricom API credentials | No |
+| `MAPBOX_ACCESS_TOKEN`, `OPENCAGE_API_KEY` | Maps/geocoding | No |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Image uploads | No |
 
-### Frontend (.env.local)
+### Frontend — `.env.local`
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `NEXT_PUBLIC_API_URL` | Backend API URL | Yes |
-| `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox public token | No (for production) |
+| `NEXT_PUBLIC_API_URL` | Backend base URL, no trailing slash. Defaults to `http://localhost:8000` | No |
+
+The frontend code currently reads only `NEXT_PUBLIC_API_URL`. Older docs mentioned a `NEXT_PUBLIC_MAPBOX_TOKEN`, but no frontend code uses it.
+
+## Project structure
+
+```
+Delivery/                      # repository root = Next.js app
+├── src/
+│   ├── app/
+│   │   ├── (main)/            # Home, products, cart, checkout, orders, addresses, account
+│   │   ├── (auth)/            # Login and registration
+│   │   ├── rider/             # Rider dashboard, orders, earnings, apply
+│   │   ├── seller/            # Seller dashboard, products, orders, earnings, apply
+│   │   ├── admin/             # Admin login, users, orders
+│   │   └── layout.tsx         # Root layout
+│   ├── components/            # ui/ (shadcn), layout/, address/, cart/, auth/, rider/, seller/, admin/, theme/
+│   ├── stores/                # Zustand stores (cart, auth)
+│   ├── lib/                   # API client and utilities
+│   └── types/                 # Shared TypeScript types
+├── public/                    # manifest.json and starter SVGs
+├── backend/
+│   ├── app/
+│   │   ├── main.py            # FastAPI entry point and routes
+│   │   ├── api/endpoints/     # auth, products, orders, addresses, riders
+│   │   ├── core/              # config, database, security
+│   │   ├── models/            # SQLAlchemy models
+│   │   └── schemas/           # Pydantic schemas
+│   ├── init_db.py             # Create tables + demo seed data
+│   ├── requirements.txt
+│   ├── runtime.txt
+│   └── .env.example
+├── .env.example               # Frontend env template
+├── AGENTS.md                  # Guidance for AI assistants
+├── FEATURES.md                # Feature checklist
+└── README.md
+```
 
 ## Deployment
 
-### Frontend (Vercel)
-
-```bash
-cd web
-vercel
-```
-
-### Backend (Railway/Render/Heroku)
-
-1. Push your backend code to GitHub
-2. Connect to Railway/Render
-3. Set environment variables
-4. Deploy
-
-### Database (Supabase/Railway)
-
-1. Create PostgreSQL instance
-2. Get connection string
-3. Set `DATABASE_URL` in backend
+- **Frontend:** deploy the repository root to Vercel (`vercel`); set `NEXT_PUBLIC_API_URL` to the public backend URL.
+- **Backend:** deploy `backend/` to any Python host (Railway, Render, Fly, etc.). Install `requirements.txt`, set the environment variables above, run `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, and run `python init_db.py` once against the production database.
+- **Database:** any managed PostgreSQL instance; set `DATABASE_URL` on the backend.
 
 ## Troubleshooting
 
-### "Module not found" errors
-```bash
-cd web
-npm install
-```
-
-### Database connection errors
-- Ensure PostgreSQL is running
-- Check `DATABASE_URL` format
-- Verify credentials
-
-### Build errors
-```bash
-cd web
-npm run build
-```
+| Symptom | Fix |
+|---------|-----|
+| `npm run dev` fails with a Node version error | Use Node 20.9+ (`node -v`). |
+| `pip install` fails to build `pydantic-core` or `psycopg2-binary` | Use Python 3.11 (`python3.11 -m venv venv`); the pinned versions have no wheels for Python 3.14. |
+| Backend fails to import `pydantic_settings` | Reinstall with `pip install -r requirements.txt`. |
+| `relation "products" does not exist` | Run `cd backend && python init_db.py`. |
+| Home page is empty | The API has no products; run `python init_db.py` or add products via a seller account. |
+| `could not connect to server` from the backend | Check PostgreSQL is running and `DATABASE_URL` is correct. |
+| Frontend shows network errors | Ensure the backend is running and `NEXT_PUBLIC_API_URL` points to it. |
+| Port already in use | Stop the other process or pass `--port 8001` to uvicorn / `-p 3001` to `next dev` and update the env var. |
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+1. Fork the repository and create a feature branch.
+2. Make your change, then run `npm run lint` and `npm run build` (and start the backend to confirm it boots).
+3. Update `FEATURES.md` / `AGENTS.md` when behaviour or guidance changes.
+4. Open a pull request.
 
 ## License
 
-This project is proprietary and for demonstration purposes.
-
-## Support
-
-For questions or support, please reach out to the development team.
-
----
-
-Built with ❤️ for Embu, Kenya 🇰🇪# Delivery
-# Delivery
+Proprietary; for demonstration purposes.

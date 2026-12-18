@@ -30,8 +30,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: keep real secrets out, but ship the templates
 .env*
+!.env.example
+!backend/.env.example
 
 # vercel
 .vercel
@@ -40,9 +42,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Project specific ignores
-AGENTS.md
-FEATURES.md
-backend/init_db.py
+# python
+__pycache__/
+*.py[cod]
+venv/
+.pytest_cache/
+
+# local tooling
+.fallow/
+
+# local-only verification scripts (not part of the smoke-test flow)
 backend/test_phase1_backend.py
 backend/verify_backend_v1.py
