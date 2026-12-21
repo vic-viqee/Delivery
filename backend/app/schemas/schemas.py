@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+import json
+
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
 from datetime import datetime
 
@@ -75,6 +77,20 @@ class AddressResponse(AddressBase):
     user_id: str
     created_at: datetime
 
+    @field_validator("turn_instructions", mode="before")
+    @classmethod
+    def parse_turn_instructions(cls, value):
+        # The SQLAlchemy column is Text; older rows may contain "{}".
+        if value is None or value == "":
+            return []
+        if isinstance(value, str):
+            try:
+                parsed = json.loads(value)
+            except (ValueError, TypeError):
+                return []
+            return parsed if isinstance(parsed, list) else []
+        return value
+
     class Config:
         from_attributes = True
 
@@ -149,6 +165,7 @@ class OrderResponse(BaseModel):
     items: list[OrderItemResponse]
     address: AddressResponse
     status: str
+    payment_status: str = "pending"
     subtotal: float
     delivery_fee: float
     total: float
@@ -163,6 +180,32 @@ class OrderResponse(BaseModel):
 
 class OrderStatusUpdate(BaseModel):
     status: str
+
+
+class PaymentInitiateRequest(BaseModel):
+    orderId: str
+    phoneNumber: str
+
+
+class PaymentInitiateResponse(BaseModel):
+    paymentId: str
+    checkoutRequestId: str
+    amount: float
+    phoneNumber: str
+    reference: str
+    status: str
+
+
+class PaymentStatusResponse(BaseModel):
+    orderId: str
+    paymentStatus: str
+    checkoutRequestId: Optional[str] = None
+    amount: Optional[float] = None
+    reference: Optional[str] = None
+    status: Optional[str] = None
+    mpesaReceiptNo: Optional[str] = None
+    failureReason: Optional[str] = None
+    updatedAt: Optional[datetime] = None
 
 
 class RiderBase(BaseModel):

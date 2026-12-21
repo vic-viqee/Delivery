@@ -14,7 +14,7 @@ This document provides guidance for AI assistants and agents working on the Deli
 - Payments: M-Pesa (Safaricom)
 - Maps: Mapbox GL JS
 
-**Repository Root:** the directory containing `package.json` (locally `/home/viqee/Documents/projects/Delivery/web`). This is both the git root and the Next.js app root; `backend/` sits beside `src/`.
+**Repository Root:** the directory containing `package.json`. This is both the git root and the Next.js app root; `backend/` sits beside `src/`.
 
 ## Directory Structure
 

@@ -225,6 +225,17 @@ export default function OrderDetailPage() {
               <Badge className={`${STATUS_CONFIG[order.status]?.color || "bg-muted"} text-white`}>
                 {STATUS_CONFIG[order.status]?.label || order.status}
               </Badge>
+              <Badge
+                variant={
+                  order.payment_status === "success" ? "default" : "secondary"
+                }
+              >
+                {order.payment_status === "success"
+                  ? "Paid"
+                  : order.payment_status === "failed"
+                    ? "Payment failed"
+                    : "Payment pending"}
+              </Badge>
               <span className="text-sm text-muted-foreground">
                 {new Date(order.createdAt).toLocaleDateString()}
               </span>

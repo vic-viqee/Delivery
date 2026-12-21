@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCartStore } from "@/stores/cart";
-import { useAuthStore } from "@/stores/auth";
 import { api } from "@/lib/api";
 import type { Product } from "@/types";
 
@@ -99,18 +98,8 @@ export default function ProductDetailPage() {
   const loadProduct = async () => {
     setLoading(true);
     try {
-      const token = useAuthStore.getState().token;
-      if (token) {
-        const data = await api.products.get(productId);
-        setProduct(data);
-      } else {
-        const demoProduct = DEMO_PRODUCTS[productId];
-        if (demoProduct) {
-          setProduct(demoProduct);
-        } else {
-          setProduct(null);
-        }
-      }
+      const data = await api.products.get(productId);
+      setProduct(data);
     } catch (error) {
       const demoProduct = DEMO_PRODUCTS[productId];
       if (demoProduct) {

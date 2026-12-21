@@ -14,6 +14,7 @@ import sys
 from sqlalchemy.orm import Session
 
 from app.core.database import Base, SessionLocal, engine
+from app.models.payment import Payment  # noqa: F401 - registers the table for create_all
 from app.models.user import Category, Product, Seller
 
 DEMO_SELLER_ID = "demo-seller"

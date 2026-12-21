@@ -42,6 +42,9 @@ export interface Address {
   neighbourName?: string;
   callBeforeDelivery?: boolean;
   specialNotes?: string;
+  nearestStage?: string;
+  plusCode?: string;
+  voiceNoteUrl?: string;
 }
 
 export interface Category {
@@ -100,6 +103,7 @@ export interface Order {
   items: OrderItem[];
   address: Address;
   status: OrderStatus;
+  payment_status?: string;
   subtotal: number;
   deliveryFee: number;
   total: number;

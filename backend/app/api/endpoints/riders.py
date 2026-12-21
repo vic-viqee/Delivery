@@ -101,7 +101,11 @@ def get_available_orders(
 ):
     orders = (
         db.query(Order)
-        .filter(Order.status == OrderStatus.READY, Order.rider_id.is_(None))
+        .filter(
+            Order.status == OrderStatus.READY,
+            Order.rider_id.is_(None),
+            Order.payment_status == "success",
+        )
         .order_by(Order.created_at.asc())
         .all()
     )
@@ -152,6 +156,12 @@ def accept_order(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Order already assigned to another rider",
+        )
+
+    if order.payment_status != "success":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order is not paid yet",
         )
 
     order.rider_id = rider.id

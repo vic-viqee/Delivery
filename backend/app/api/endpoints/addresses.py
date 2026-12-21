@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List
@@ -7,6 +9,13 @@ from app.models.user import User, Address
 from app.schemas.schemas import AddressCreate, AddressResponse
 
 router = APIRouter()
+
+
+def _address_values(address_data: AddressCreate) -> dict:
+    """The turn_instructions column is Text, so store the list as JSON."""
+    values = address_data.model_dump()
+    values["turn_instructions"] = json.dumps(values.get("turn_instructions") or [])
+    return values
 
 
 @router.get("", response_model=List[AddressResponse])
@@ -30,7 +39,7 @@ def create_address(
 
     address = Address(
         user_id=current_user.id,
-        **address_data.model_dump()
+        **_address_values(address_data)
     )
     db.add(address)
     db.commit()
@@ -81,7 +90,7 @@ def update_address(
             Address.user_id == current_user.id, Address.is_default == True
         ).update({"is_default": False})
 
-    for key, value in address_data.model_dump().items():
+    for key, value in _address_values(address_data).items():
         setattr(address, key, value)
 
     db.commit()

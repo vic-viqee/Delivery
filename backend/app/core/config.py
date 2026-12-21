@@ -21,6 +21,14 @@ class Settings(BaseSettings):
     M_PESA_SHORTCODE: str = os.getenv("M_PESA_SHORTCODE", "")
     M_PESA_PASSKEY: str = os.getenv("M_PESA_PASSKEY", "")
 
+    # FluxPay gateway (server-side only — never expose these to the browser)
+    FLUXPAY_API_KEY: str = os.getenv("FLUXPAY_API_KEY", "")
+    FLUXPAY_API_SECRET: str = os.getenv("FLUXPAY_API_SECRET", "")
+    FLUXPAY_BASE_URL: str = os.getenv(
+        "FLUXPAY_BASE_URL", "https://fluxpay-backend.onrender.com"
+    )
+    FLUXPAY_WEBHOOK_SECRET: str = os.getenv("FLUXPAY_WEBHOOK_SECRET", "")
+
     MAPBOX_ACCESS_TOKEN: str = os.getenv("MAPBOX_ACCESS_TOKEN", "")
     OPENCAGE_API_KEY: str = os.getenv("OPENCAGE_API_KEY", "")
 

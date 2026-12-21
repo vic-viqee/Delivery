@@ -1,53 +1,229 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, CreditCard, MapPin, Phone } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  CreditCard,
+  Loader2,
+  MapPin,
+  Phone,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCartStore } from "@/stores/cart";
-import { useLocationStore } from "@/stores/auth";
+import { useAuthStore, useLocationStore } from "@/stores/auth";
+import { api } from "@/lib/api";
 import { toast } from "sonner";
+
+type CheckoutState = {
+  orderId: string;
+  checkoutRequestId: string;
+  amount: number;
+};
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, getSubtotal, clearCart } = useCartStore();
-  const { currentAddress } = useLocationStore();
+  const { currentAddress, setCurrentAddress, setAddresses } = useLocationStore();
+  const { user, token } = useAuthStore();
+
   const [isLoading, setIsLoading] = useState(false);
   const [selectedAddress, setSelectedAddress] = useState(currentAddress?.id || "");
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
+  const [phoneNumber, setPhoneNumber] = useState(() => {
+    const phone = user?.phone || "";
+    return phone.startsWith("254") ? `0${phone.slice(2)}` : phone;
+  });
+  const [pendingOrderId, setPendingOrderId] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutState | null>(null);
+  const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
+
+  // Load real addresses from the API. The store may be empty on a fresh clone.
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    api.addresses
+      .list(token)
+      .then((data) => {
+        if (!active) return;
+        const list = data;
+        setAddresses(list);
+        const chosen =
+          list.find((address) => address.id === selectedAddress) ||
+          list.find((address) => address.isDefault) ||
+          list[0];
+        if (chosen) {
+          setSelectedAddress(chosen.id);
+          setCurrentAddress(chosen);
+        }
+      })
+      .catch(() => {
+        // Keep the existing selection; the user can still choose an address.
+      });
+    return () => {
+      active = false;
+    };
+  }, [token, selectedAddress, setAddresses, setCurrentAddress]);
 
   const subtotal = getSubtotal();
   const deliveryFee = items.length > 0 ? 50 : 0;
   const total = subtotal + deliveryFee;
 
+  const startPayment = async (orderId: string, phone: string) => {
+    if (!token) return;
+    setIsLoading(true);
+    setPaymentMessage(null);
+    try {
+      const result = await api.payments.initiate(token, {
+        orderId,
+        phoneNumber: phone,
+      });
+      setCheckout({
+        orderId,
+        checkoutRequestId: result.checkoutRequestId,
+        amount: result.amount,
+      });
+      toast.success("STK push sent — check your phone to confirm");
+    } catch (error) {
+      setPaymentMessage(
+        error instanceof Error ? error.message : "Could not start payment"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handlePlaceOrder = async () => {
+    if (!token) {
+      toast.error("Please log in to checkout");
+      router.push("/login");
+      return;
+    }
     if (!selectedAddress) {
       toast.error("Please select a delivery address");
       return;
     }
-
     if (items.length === 0) {
       toast.error("Your cart is empty");
       return;
     }
+    if (!/^(?:07|01)\d{8}$/.test(phoneNumber)) {
+      toast.error("Enter a valid M-Pesa phone number (e.g. 0708374149)");
+      return;
+    }
 
     setIsLoading(true);
-
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const order = await api.orders.create(token, {
+        address_id: selectedAddress,
+        payment_method: paymentMethod,
+        items: items.map((item) => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+        })),
+      });
+      setPendingOrderId(order.id);
       clearCart();
-      toast.success("Order placed successfully!");
-      router.push("/orders");
-    }, 2000);
+      await startPayment(order.id, phoneNumber);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not place order");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  if (items.length === 0) {
+  useEffect(() => {
+    if (!checkout || !token) return;
+
+    let active = true;
+
+    const poll = async () => {
+      try {
+        const status = await api.payments.gatewayStatus(
+          token,
+          checkout.checkoutRequestId
+        );
+        if (!active) return;
+        if (status.paymentStatus === "success") {
+          clearInterval(timer);
+          toast.success("Payment received");
+          router.push(`/orders/${checkout.orderId}`);
+        } else if (status.paymentStatus === "failed") {
+          clearInterval(timer);
+          setPaymentMessage(status.failureReason || "Payment failed. Please retry.");
+        }
+      } catch {
+        // Transient gateway error — keep polling.
+      }
+    };
+
+    const timer = setInterval(poll, 4000);
+    poll();
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [checkout, token, router]);
+
+  if (checkout) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              Waiting for M-Pesa payment
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              A prompt was sent to <strong>{phoneNumber}</strong>. Enter your M-Pesa
+              PIN on your phone to confirm KES {checkout.amount.toLocaleString()}.
+            </p>
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-xs text-muted-foreground">Order</p>
+              <p className="font-medium">{checkout.orderId}</p>
+              <p className="mt-2 text-xs text-muted-foreground">Reference</p>
+              <p className="font-medium">DLV-ORD-{checkout.orderId}</p>
+            </div>
+            {paymentMessage && (
+              <p className="text-sm text-destructive">{paymentMessage}</p>
+            )}
+          </CardContent>
+          <CardFooter className="flex flex-col gap-2">
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => startPayment(checkout.orderId, phoneNumber)}
+              disabled={isLoading}
+            >
+              {isLoading ? "Retrying..." : "Resend STK prompt"}
+            </Button>
+            <Link href={`/orders/${checkout.orderId}`} className="w-full">
+              <Button variant="ghost" className="w-full">
+                View order
+              </Button>
+            </Link>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
+  if (items.length === 0 && !pendingOrderId) {
     return (
       <div className="flex min-h-[70vh] flex-col items-center justify-center p-4 text-center">
         <h2 className="text-xl font-bold">Your cart is empty</h2>
@@ -112,7 +288,11 @@ export default function CheckoutPage() {
             Payment Method
           </h2>
           <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
-            <Card className={`mb-2 cursor-pointer ${paymentMethod === "mpesa" ? "border-primary bg-primary/5" : ""}`}>
+            <Card
+              className={`mb-2 cursor-pointer ${
+                paymentMethod === "mpesa" ? "border-primary bg-primary/5" : ""
+              }`}
+            >
               <CardContent className="flex items-center gap-4 p-4">
                 <RadioGroupItem value="mpesa" />
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10">
@@ -120,26 +300,47 @@ export default function CheckoutPage() {
                 </div>
                 <div className="flex-1">
                   <h4 className="font-medium">M-Pesa</h4>
-                  <p className="text-sm text-muted-foreground">Pay with M-Pesa mobile money</p>
+                  <p className="text-sm text-muted-foreground">
+                    Pay with M-Pesa mobile money
+                  </p>
                 </div>
-                <Check className={`h-5 w-5 ${paymentMethod === "mpesa" ? "text-primary" : "text-transparent"}`} />
+                <Check
+                  className={`h-5 w-5 ${
+                    paymentMethod === "mpesa" ? "text-primary" : "text-transparent"
+                  }`}
+                />
               </CardContent>
             </Card>
 
-            <Card className={`cursor-pointer ${paymentMethod === "card" ? "border-primary bg-primary/5" : ""}`}>
+            <Card className="cursor-not-allowed opacity-50">
               <CardContent className="flex items-center gap-4 p-4">
-                <RadioGroupItem value="card" />
+                <RadioGroupItem value="card" disabled />
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10">
                   <CreditCard className="h-5 w-5 text-blue-600" />
                 </div>
                 <div className="flex-1">
                   <h4 className="font-medium">Card</h4>
-                  <p className="text-sm text-muted-foreground">Pay with Visa or Mastercard</p>
+                  <p className="text-sm text-muted-foreground">Coming soon</p>
                 </div>
-                <Check className={`h-5 w-5 ${paymentMethod === "card" ? "text-primary" : "text-transparent"}`} />
               </CardContent>
             </Card>
           </RadioGroup>
+
+          {paymentMethod === "mpesa" && (
+            <div className="mt-3 space-y-2">
+              <Label htmlFor="phoneNumber">M-Pesa phone number</Label>
+              <Input
+                id="phoneNumber"
+                inputMode="tel"
+                placeholder="0708374149"
+                value={phoneNumber}
+                onChange={(event) => setPhoneNumber(event.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                You will get an STK push on this number.
+              </p>
+            </div>
+          )}
         </section>
 
         <section>
@@ -186,7 +387,9 @@ export default function CheckoutPage() {
           onClick={handlePlaceOrder}
           disabled={isLoading || !selectedAddress}
         >
-          {isLoading ? "Placing Order..." : `Place Order - KES ${total.toLocaleString()}`}
+          {isLoading
+            ? "Processing..."
+            : `Pay with M-Pesa - KES ${total.toLocaleString()}`}
         </Button>
       </div>
     </div>

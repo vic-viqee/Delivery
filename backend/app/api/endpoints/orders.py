@@ -230,6 +230,7 @@ def _order_to_response(order: Order) -> OrderResponse:
             "created_at": order.address.created_at,
         },
         status=order.status.value,
+        payment_status=order.payment_status or "pending",
         subtotal=order.subtotal,
         delivery_fee=order.delivery_fee,
         total=order.total,

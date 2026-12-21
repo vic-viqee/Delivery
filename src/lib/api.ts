@@ -1,3 +1,5 @@
+import { fromApiAddress, fromApiOrder, fromApiProduct } from "@/lib/mappers";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 interface RequestOptions extends RequestInit {
@@ -46,31 +48,33 @@ export const api = {
   },
 
   products: {
-    list: (params?: { category?: string; search?: string; skip?: number; limit?: number }) => {
+    list: async (params?: { category?: string; search?: string; skip?: number; limit?: number }) => {
       const searchParams = new URLSearchParams();
       if (params?.category) searchParams.set("category", params.category);
       if (params?.search) searchParams.set("search", params.search);
       if (params?.skip) searchParams.set("skip", String(params.skip));
       if (params?.limit) searchParams.set("limit", String(params.limit));
       const query = searchParams.toString();
-      return request<any[]>(`/api/products${query ? `?${query}` : ""}`);
+      const data = await request<any[]>(`/api/products${query ? `?${query}` : ""}`);
+      return data.map(fromApiProduct);
     },
-    get: (id: string) =>
-      request<any>(`/api/products/${id}`),
+    get: async (id: string) =>
+      fromApiProduct(await request<any>(`/api/products/${id}`)),
     categories: () =>
       request<any[]>("/api/products/categories"),
   },
 
   orders: {
-    list: (token: string, params?: { skip?: number; limit?: number }) => {
+    list: async (token: string, params?: { skip?: number; limit?: number }) => {
       const searchParams = new URLSearchParams();
       if (params?.skip) searchParams.set("skip", String(params.skip));
       if (params?.limit) searchParams.set("limit", String(params.limit));
       const query = searchParams.toString();
-      return request<any[]>(`/api/orders${query ? `?${query}` : ""}`, { token });
+      const data = await request<any[]>(`/api/orders${query ? `?${query}` : ""}`, { token });
+      return data.map(fromApiOrder);
     },
-    get: (token: string, id: string) =>
-      request<any>(`/api/orders/${id}`, { token }),
+    get: async (token: string, id: string) =>
+      fromApiOrder(await request<any>(`/api/orders/${id}`, { token })),
     create: (token: string, data: any) =>
       request<any>("/api/orders", {
         method: "POST",
@@ -85,21 +89,68 @@ export const api = {
       }),
   },
 
-  addresses: {
-    list: (token: string) =>
-      request<any[]>("/api/addresses", { token }),
-    create: (token: string, data: any) =>
-      request<any>("/api/addresses", {
+  payments: {
+    initiate: (
+      token: string,
+      data: { orderId: string; phoneNumber: string }
+    ) =>
+      request<{
+        paymentId: string;
+        checkoutRequestId: string;
+        amount: number;
+        phoneNumber: string;
+        reference: string;
+        status: string;
+      }>("/api/payments/initiate", {
         method: "POST",
         body: JSON.stringify(data),
         token,
       }),
-    update: (token: string, id: string, data: any) =>
-      request<any>(`/api/addresses/${id}`, {
+    status: (token: string, orderId: string) =>
+      request<{
+        orderId: string;
+        paymentStatus: string;
+        checkoutRequestId: string | null;
+        amount: number | null;
+        reference: string | null;
+        status: string | null;
+        mpesaReceiptNo: string | null;
+        failureReason: string | null;
+        updatedAt: string | null;
+      }>(`/api/payments/status?orderId=${encodeURIComponent(orderId)}`, { token }),
+    gatewayStatus: (token: string, checkoutRequestId: string) =>
+      request<{
+        orderId: string;
+        paymentStatus: string;
+        checkoutRequestId: string | null;
+        amount: number | null;
+        reference: string | null;
+        status: string | null;
+        mpesaReceiptNo: string | null;
+        failureReason: string | null;
+        updatedAt: string | null;
+      }>(`/api/payments/gateway-status/${encodeURIComponent(checkoutRequestId)}`, {
+        token,
+      }),
+  },
+
+  addresses: {
+    list: async (token: string) => {
+      const data = await request<any[]>("/api/addresses", { token });
+      return data.map(fromApiAddress);
+    },
+    create: async (token: string, data: any) =>
+      fromApiAddress(await request<any>("/api/addresses", {
+        method: "POST",
+        body: JSON.stringify(data),
+        token,
+      })),
+    update: async (token: string, id: string, data: any) =>
+      fromApiAddress(await request<any>(`/api/addresses/${id}`, {
         method: "PATCH",
         body: JSON.stringify(data),
         token,
-      }),
+      })),
     delete: (token: string, id: string) =>
       request<{ message: string }>(`/api/addresses/${id}`, {
         method: "DELETE",
